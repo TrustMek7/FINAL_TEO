@@ -471,7 +471,7 @@ class _Brand extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'horas & tareas',
+              'Ritmia',
               style: TextStyle(
                 color: AppColors.ink,
                 fontWeight: FontWeight.w800,
@@ -1816,96 +1816,91 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text(
         'Nueva tarea',
         style: TextStyle(fontWeight: FontWeight.w800),
       ),
       content: SizedBox(
         width: 430,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: _title,
-                  autofocus: true,
-                  maxLength: 120,
-                  decoration: const InputDecoration(
-                    labelText: '¿Qué tienes que hacer?',
-                    prefixIcon: Icon(Icons.edit_note_rounded),
-                  ),
-                  validator: (value) => (value?.trim().isEmpty ?? true)
-                      ? 'Escribe el nombre de la tarea.'
-                      : null,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _title,
+                maxLength: 120,
+                decoration: const InputDecoration(
+                  labelText: '¿Qué tienes que hacer?',
+                  prefixIcon: Icon(Icons.edit_note_rounded),
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _course,
-                  maxLength: 80,
-                  decoration: const InputDecoration(
-                    labelText: 'Curso o materia',
-                    prefixIcon: Icon(Icons.menu_book_rounded),
-                  ),
-                  validator: (value) => (value?.trim().isEmpty ?? true)
-                      ? 'Indica el curso.'
-                      : null,
+                validator: (value) => (value?.trim().isEmpty ?? true)
+                    ? 'Escribe el nombre de la tarea.'
+                    : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _course,
+                maxLength: 80,
+                decoration: const InputDecoration(
+                  labelText: 'Curso o materia',
+                  prefixIcon: Icon(Icons.menu_book_rounded),
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _notes,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Detalles (opcional)',
-                    prefixIcon: Icon(Icons.notes_rounded),
-                  ),
+                validator: (value) =>
+                    (value?.trim().isEmpty ?? true) ? 'Indica el curso.' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _notes,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                  labelText: 'Detalles (opcional)',
+                  prefixIcon: Icon(Icons.notes_rounded),
                 ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _estimate,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  decoration: const InputDecoration(
-                    labelText: 'Tiempo estimado en horas (opcional)',
-                    prefixIcon: Icon(Icons.timelapse_rounded),
-                    hintText: 'Ej. 2.5',
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) return null;
-                    final number = double.tryParse(
-                      value.trim().replaceAll(',', '.'),
-                    );
-                    if (number == null || number < 0 || number > 500) {
-                      return 'Ingresa un número entre 0 y 500.';
-                    }
-                    return null;
-                  },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _estimate,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
                 ),
-                const SizedBox(height: 14),
-                InkWell(
-                  onTap: _pickDate,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Fecha de entrega (opcional)',
-                      prefixIcon: Icon(Icons.calendar_month_rounded),
-                    ),
-                    child: Text(
-                      _dueDate == null
-                          ? 'Sin fecha'
-                          : DateFormat('d MMMM y', 'es').format(_dueDate!),
-                      style: TextStyle(
-                        color: _dueDate == null
-                            ? AppColors.muted
-                            : AppColors.ink,
-                      ),
+                decoration: const InputDecoration(
+                  labelText: 'Tiempo estimado en horas (opcional)',
+                  prefixIcon: Icon(Icons.timelapse_rounded),
+                  hintText: 'Ej. 2.5',
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) return null;
+                  final number = double.tryParse(
+                    value.trim().replaceAll(',', '.'),
+                  );
+                  if (number == null || number < 0 || number > 500) {
+                    return 'Ingresa un número entre 0 y 500.';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 14),
+              InkWell(
+                onTap: _pickDate,
+                borderRadius: BorderRadius.circular(16),
+                child: InputDecorator(
+                  decoration: const InputDecoration(
+                    labelText: 'Fecha de entrega (opcional)',
+                    prefixIcon: Icon(Icons.calendar_month_rounded),
+                  ),
+                  child: Text(
+                    _dueDate == null
+                        ? 'Sin fecha'
+                        : DateFormat('d MMMM y', 'es').format(_dueDate!),
+                    style: TextStyle(
+                      color: _dueDate == null ? AppColors.muted : AppColors.ink,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -1962,6 +1957,7 @@ class _TimeLogDialogState extends State<_TimeLogDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      scrollable: true,
       title: const Text(
         'Registrar tiempo',
         style: TextStyle(fontWeight: FontWeight.w800),
@@ -1983,7 +1979,6 @@ class _TimeLogDialogState extends State<_TimeLogDialog> {
               const SizedBox(height: 16),
               TextFormField(
                 controller: _hours,
-                autofocus: true,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),

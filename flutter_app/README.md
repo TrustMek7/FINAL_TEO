@@ -1,4 +1,4 @@
-# Horas & Tareas · Flutter
+# Ritmia · seguimiento de estudio
 
 Cliente multiplataforma del proyecto. Flutter usa la misma interfaz y lógica para Android y web.
 

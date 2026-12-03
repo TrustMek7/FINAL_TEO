@@ -300,7 +300,7 @@ class _WelcomePanel extends StatelessWidget {
                     ),
                     const SizedBox(width: 11),
                     const Text(
-                      'horas & tareas',
+                      'Ritmia',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,

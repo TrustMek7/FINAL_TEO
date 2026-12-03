@@ -23,7 +23,7 @@ class HoursAndTasksApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Horas & Tareas',
+      title: 'Ritmia',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const _AuthGate(),
