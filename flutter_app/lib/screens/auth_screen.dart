@@ -74,8 +74,16 @@ class _AuthScreenState extends State<AuthScreen> {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 820;
-          final padding = wide ? 28.0 : 14.0;
+          final wide = constraints.maxWidth >= 900;
+          final padding = wide ? 24.0 : 14.0;
+          final availableWidth = (constraints.maxWidth - padding * 2).clamp(
+            0.0,
+            double.infinity,
+          );
+          final maxContentWidth = constraints.maxWidth >= 1440 ? 1180.0 : 980.0;
+          final contentWidth = availableWidth
+              .clamp(0.0, maxContentWidth)
+              .toDouble();
           return SingleChildScrollView(
             padding: EdgeInsets.all(padding),
             child: ConstrainedBox(
@@ -87,21 +95,24 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
               ),
               child: Center(
-                child: wide
-                    ? Row(
-                        children: [
-                          const Expanded(flex: 11, child: _WelcomePanel()),
-                          const SizedBox(width: 26),
-                          Expanded(flex: 9, child: _buildFormPanel()),
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          const _WelcomePanel(compact: true),
-                          const SizedBox(height: 14),
-                          _buildFormPanel(),
-                        ],
-                      ),
+                child: SizedBox(
+                  width: contentWidth,
+                  child: wide
+                      ? Row(
+                          children: [
+                            const Expanded(flex: 11, child: _WelcomePanel()),
+                            const SizedBox(width: 26),
+                            Expanded(flex: 9, child: _buildFormPanel()),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            const _WelcomePanel(compact: true),
+                            const SizedBox(height: 14),
+                            _buildFormPanel(),
+                          ],
+                        ),
+                ),
               ),
             ),
           );
@@ -252,7 +263,7 @@ class _WelcomePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: BoxConstraints(minHeight: compact ? 205 : 510),
+      constraints: BoxConstraints(minHeight: compact ? 205 : 460),
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.ink,

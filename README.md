@@ -89,7 +89,7 @@ La URL de Supabase debe ser la URL base `https://<project-ref>.supabase.co`, sin
 
 ## Diseño adaptable
 
-La interfaz es responsive: el acceso cambia entre composición en columnas y apilada; la navegación de escritorio se convierte en barra móvil; las tarjetas se ajustan con `Wrap`, y el contenido usa anchos máximos y scroll. Los puntos de cambio principales están en `flutter_app/lib/screens/auth_screen.dart` y `flutter_app/lib/screens/home_screen.dart`.
+La interfaz es responsive: el acceso cambia entre composición en columnas y apilada; su ancho máximo se ajusta para laptop y monitores grandes; la navegación de escritorio se convierte en barra móvil; las tarjetas se ajustan con `Wrap`, y el contenido usa anchos máximos y scroll. Los puntos de cambio principales están en `flutter_app/lib/screens/auth_screen.dart` y `flutter_app/lib/screens/home_screen.dart`.
 
 ## Estado de despliegue
 
