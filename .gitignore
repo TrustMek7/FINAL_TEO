@@ -1,0 +1,41 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+*.iml
+
+# Android Studio / IntelliJ
+.idea/
+
+# Flutter / Dart (when the Flutter app is added)
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+/coverage/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Runner/GeneratedPluginRegistrant.*
+**/android/local.properties
+
+# Local credentials and environment files
+.env
+.env.*
+!.env.example
+supabase/.temp/
+*.jks
+*.keystore
+key.properties
+
+# Operating systems / editors
+.DS_Store
+Thumbs.db
+.vscode/
