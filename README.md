@@ -88,7 +88,7 @@ Importa el repositorio `TrustMek7/FINAL_TEO` y configura:
 - **Output Directory:** `build/web`
 - **Environment Variables:** `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`, habilitadas para Production y Preview.
 
-La URL de Supabase debe ser la URL base `https://<project-ref>.supabase.co`, sin `/rest/v1/`. Cuando Vercel asigne el dominio, agrégalo como Site URL y Redirect URL permitido en **Supabase → Authentication → URL Configuration**.
+La URL de Supabase debe ser la URL base `https://<project-ref>.supabase.co`, sin `/rest/v1/`. Cuando Vercel asigne el dominio, agrégalo como Site URL y Redirect URL permitido en **Supabase → Authentication → URL Configuration**. Para recuperación móvil, agrega también `com.trustmek7.horas_y_tareas://login-callback` a Redirect URLs. La pantalla de recuperación recibe el enlace y permite definir una contraseña nueva.
 
 ## Diseño adaptable
 

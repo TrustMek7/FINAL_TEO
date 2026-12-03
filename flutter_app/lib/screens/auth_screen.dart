@@ -20,6 +20,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   bool _registering = false;
   bool _busy = false;
+  bool _sendingRecovery = false;
   bool _showPassword = false;
   String? _message;
   String? _error;
@@ -69,6 +70,40 @@ class _AuthScreenState extends State<AuthScreen> {
       }
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _sendPasswordRecovery() async {
+    final email = _email.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error = 'Escribe tu correo para enviarte el enlace.');
+      return;
+    }
+    setState(() {
+      _sendingRecovery = true;
+      _message = null;
+      _error = null;
+    });
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(
+        email,
+        redirectTo: kIsWeb ? Uri.base.origin : _mobileAuthRedirect,
+      );
+      if (mounted) {
+        setState(() {
+          _message = 'Si el correo está registrado, recibirás un enlace para cambiar la contraseña.';
+        });
+      }
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'No pudimos enviar el enlace. Revisa tu conexión e inténtalo de nuevo.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sendingRecovery = false);
     }
   }
 
@@ -216,6 +251,19 @@ class _AuthScreenState extends State<AuthScreen> {
                       return null;
                     },
                   ),
+                  if (!_registering) ...[
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: (_busy || _sendingRecovery)
+                            ? null
+                            : _sendPasswordRecovery,
+                        child: _sendingRecovery
+                            ? const Text('Enviando enlace…')
+                            : const Text('Olvidé mi contraseña'),
+                      ),
+                    ),
+                  ],
                   if (_error != null) ...[
                     const SizedBox(height: 14),
                     _MessageBox(text: _error!, isError: true),

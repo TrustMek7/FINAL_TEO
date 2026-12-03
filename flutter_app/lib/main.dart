@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -5,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'config/supabase_config.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/password_recovery_screen.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -39,30 +42,42 @@ class _AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<_AuthGate> {
-  late final Stream<AuthState> _subscription;
+  late final StreamSubscription<AuthState> _subscription;
   Session? _session;
+  bool _isRecoveringPassword = false;
 
   @override
   void initState() {
     super.initState();
     final auth = Supabase.instance.client.auth;
     _session = auth.currentSession;
-    _subscription = auth.onAuthStateChange;
+    _subscription = auth.onAuthStateChange.listen((state) {
+      if (!mounted) return;
+      setState(() {
+        _session = state.session;
+        if (state.event == AuthChangeEvent.passwordRecovery) {
+          _isRecoveringPassword = true;
+        } else if (state.event == AuthChangeEvent.signedOut) {
+          _isRecoveringPassword = false;
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<AuthState>(
-      stream: _subscription,
-      builder: (context, snapshot) {
-        final session = snapshot.hasData ? snapshot.data!.session : _session;
-        if (session != null) {
-          _session = session;
-          return HomeScreen(key: ValueKey(session.user.id));
-        }
-        _session = null;
-        return const AuthScreen();
-      },
-    );
+    if (_isRecoveringPassword && _session != null) {
+      return const PasswordRecoveryScreen();
+    }
+    if (_session != null) {
+      return HomeScreen(key: ValueKey(_session!.user.id));
+    }
+    return const AuthScreen();
   }
 }
