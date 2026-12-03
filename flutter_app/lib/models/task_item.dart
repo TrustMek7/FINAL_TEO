@@ -25,6 +25,15 @@ class TaskItem {
 
   bool get isCompleted => status == 'completed';
 
+  /// Pending task whose due calendar day is before [now]'s calendar day.
+  /// A task due today is not overdue, regardless of the time of day.
+  bool isOverdueAt(DateTime now) {
+    final due = dueDate;
+    if (isCompleted || due == null) return false;
+    final today = DateTime(now.year, now.month, now.day);
+    return DateTime(due.year, due.month, due.day).isBefore(today);
+  }
+
   factory TaskItem.fromMap(Map<String, dynamic> map) {
     final entries = (map['task_time_entries'] as List<dynamic>? ?? const []);
     final monday = DateTime.now().toLocal();

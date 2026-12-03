@@ -261,39 +261,42 @@ class _HomeScreenState extends State<HomeScreen> {
                                         onRetry: _loadTasks,
                                       ),
                                     ],
-                                    const SizedBox(height: 23),
-                                    if (_loading && _tasks.isEmpty)
-                                      const _LoadingState()
-                                    else if (_page == 0)
-                                      _DashboardView(
-                                        tasks: _tasks,
-                                        courseColors: _courseColors,
-                                        onOpenTasks: () =>
-                                            setState(() => _page = 1),
-                                        onAdd: _addTask,
-                                        onLogTime: _logTime,
-                                        onToggle: _toggleTask,
-                                      )
-                                    else if (_page == 1)
-                                      _TasksView(
-                                        tasks: _visibleTasks,
-                                        filter: _filter,
-                                        filters: _filters,
-                                        search: _search,
-                                        onFilter: (value) =>
-                                            setState(() => _filter = value),
-                                        onSearch: (value) =>
-                                            setState(() => _search = value),
-                                        onAdd: _addTask,
-                                        onLogTime: _logTime,
-                                        onToggle: _toggleTask,
-                                        onDelete: _deleteTask,
-                                      )
-                                    else
-                                      _SummaryView(
-                                        tasks: _tasks,
-                                        courseColors: _courseColors,
-                                      ),
+                                    if (_loadError == null ||
+                                        _tasks.isNotEmpty) ...[
+                                      const SizedBox(height: 23),
+                                      if (_loading && _tasks.isEmpty)
+                                        const _LoadingState()
+                                      else if (_page == 0)
+                                        _DashboardView(
+                                          tasks: _tasks,
+                                          courseColors: _courseColors,
+                                          onOpenTasks: () =>
+                                              setState(() => _page = 1),
+                                          onAdd: _addTask,
+                                          onLogTime: _logTime,
+                                          onToggle: _toggleTask,
+                                        )
+                                      else if (_page == 1)
+                                        _TasksView(
+                                          tasks: _visibleTasks,
+                                          filter: _filter,
+                                          filters: _filters,
+                                          search: _search,
+                                          onFilter: (value) =>
+                                              setState(() => _filter = value),
+                                          onSearch: (value) =>
+                                              setState(() => _search = value),
+                                          onAdd: _addTask,
+                                          onLogTime: _logTime,
+                                          onToggle: _toggleTask,
+                                          onDelete: _deleteTask,
+                                        )
+                                      else
+                                        _SummaryView(
+                                          tasks: _tasks,
+                                          courseColors: _courseColors,
+                                        ),
+                                    ],
                                   ],
                                 ),
                               ),
@@ -643,7 +646,9 @@ class _DashboardView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
     final pending = tasks.where((task) => !task.isCompleted).length;
+    final overdue = tasks.where((task) => task.isOverdueAt(now)).length;
     final completed = tasks.where((task) => task.isCompleted).length;
     final weekMinutes = tasks.fold<int>(
       0,
@@ -670,6 +675,7 @@ class _DashboardView extends StatelessWidget {
                   width: cardWidth,
                   icon: Icons.timer_outlined,
                   label: 'Horas esta semana',
+                  hint: 'Tiempo registrado desde el lunes',
                   value: _formatHours(weekMinutes),
                   color: AppColors.green,
                   tint: AppColors.mint,
@@ -677,8 +683,13 @@ class _DashboardView extends StatelessWidget {
                 _StatCard(
                   width: cardWidth,
                   icon: Icons.pending_actions_rounded,
-                  label: 'Por completar',
+                  label: 'Pendientes',
+                  hint:
+                      'Tareas sin completar. Vencidas: su fecha de entrega '
+                      'ya pasó',
                   value: '$pending',
+                  alert: '$overdue ${overdue == 1 ? 'vencida' : 'vencidas'}',
+                  alertActive: overdue > 0,
                   color: AppColors.orange,
                   tint: const Color(0xFFFFF1E2),
                 ),
@@ -686,6 +697,7 @@ class _DashboardView extends StatelessWidget {
                   width: cardWidth,
                   icon: Icons.task_alt_rounded,
                   label: 'Completadas',
+                  hint: 'Tareas marcadas como hechas',
                   value: '$completed',
                   color: AppColors.lilac,
                   tint: const Color(0xFFF0ECF8),
@@ -756,21 +768,30 @@ class _StatCard extends StatelessWidget {
     required this.width,
     required this.icon,
     required this.label,
+    required this.hint,
     required this.value,
     required this.color,
     required this.tint,
+    this.alert,
+    this.alertActive = false,
   });
 
   final double width;
   final IconData icon;
   final String label;
+  final String hint;
   final String value;
   final Color color;
   final Color tint;
+  final String? alert;
+
+  /// Coral when there is something to act on; neutral otherwise (e.g. zero).
+  final bool alertActive;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final alertColor = alertActive ? AppColors.coral : AppColors.muted;
+    final card = Container(
       width: width,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -791,14 +812,44 @@ class _StatCard extends StatelessWidget {
             child: Icon(icon, color: color, size: 19),
           ),
           const SizedBox(height: 15),
-          Text(
-            value,
-            style: const TextStyle(
-              fontSize: 25,
-              color: AppColors.ink,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -.7,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 25,
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -.7,
+                ),
+              ),
+              if (alert != null) ...[
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: alertColor.withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      alert!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: alertColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 2),
           Text(
@@ -808,6 +859,18 @@ class _StatCard extends StatelessWidget {
             style: const TextStyle(fontSize: 11, color: AppColors.muted),
           ),
         ],
+      ),
+    );
+
+    // One node: the label carries the numbers ("Pendientes: 2, 0 vencidas")
+    // and the tooltip only adds the explanation, so nothing is announced twice.
+    return Tooltip(
+      message: hint,
+      child: Semantics(
+        container: true,
+        label: alert == null ? '$label: $value' : '$label: $value, $alert',
+        excludeSemantics: true,
+        child: card,
       ),
     );
   }
@@ -1069,12 +1132,7 @@ class _TaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final courseColor = _courseColor(task.course);
-    final daysLeft = task.dueDate?.difference(DateTime.now()).inDays;
-    final overdue =
-        !task.isCompleted &&
-        daysLeft != null &&
-        daysLeft < 0 &&
-        !_sameDate(task.dueDate!, DateTime.now());
+    final overdue = task.isOverdueAt(DateTime.now());
     final progress = task.estimatedMinutes == null || task.estimatedMinutes == 0
         ? null
         : (task.minutesSpent / task.estimatedMinutes!)
@@ -2051,6 +2109,3 @@ Color _courseColor(String course) {
   ];
   return palette[course.toLowerCase().hashCode.abs() % palette.length];
 }
-
-bool _sameDate(DateTime a, DateTime b) =>
-    a.year == b.year && a.month == b.month && a.day == b.day;
