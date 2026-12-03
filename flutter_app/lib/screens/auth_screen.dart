@@ -166,6 +166,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 children: [
                   TextFormField(
                     controller: _email,
+                    onChanged: (_) => setState(() {}),
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     decoration: const InputDecoration(
@@ -215,13 +216,6 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (_message != null) ...[
                     const SizedBox(height: 14),
                     _MessageBox(text: _message!, isError: false),
-                    if (_registering) ...[
-                      TextButton.icon(
-                        onPressed: _busy ? null : _resendConfirmation,
-                        icon: const Icon(Icons.mark_email_unread_outlined),
-                        label: const Text('Reenviar correo de confirmación'),
-                      ),
-                    ],
                   ],
                   const SizedBox(height: 20),
                   SizedBox(
@@ -253,6 +247,16 @@ class _AuthScreenState extends State<AuthScreen> {
                 ],
               ),
             ),
+            if (_registering)
+              Center(
+                child: TextButton.icon(
+                  onPressed: _busy || !_email.text.contains('@')
+                      ? null
+                      : _resendConfirmation,
+                  icon: const Icon(Icons.mark_email_unread_outlined),
+                  label: const Text('Reenviar correo de confirmación'),
+                ),
+              ),
             const SizedBox(height: 14),
             Center(
               child: TextButton(
