@@ -1,17 +1,19 @@
-# horas_y_tareas
+# Horas & Tareas · Flutter
 
-A new Flutter project.
+Cliente multiplataforma del proyecto. Flutter usa la misma interfaz y lógica para Android y web.
 
-## Getting Started
+## Iniciar en desarrollo
 
-This project is a starting point for a Flutter application.
+```powershell
+flutter pub get
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+## Generar entregables
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```powershell
+flutter build apk
+flutter build web
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+La URL de Supabase y la clave **publishable** se configuran en `lib/config/supabase_config.dart` o con `--dart-define`. Nunca uses una clave secret/service-role en Flutter.
