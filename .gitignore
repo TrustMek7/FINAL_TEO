@@ -1,4 +1,4 @@
-# Android / Gradle
+﻿# Android / Gradle
 .gradle/
 **/build/
 local.properties
@@ -39,3 +39,8 @@ key.properties
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Generated documentation and delivery artifacts
+/informe/
+/entrega/
+/evidence/

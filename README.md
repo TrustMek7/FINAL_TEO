@@ -1,19 +1,39 @@
-# Horas & Tareas
+﻿# Ritmia
 
-App académica multiplataforma para organizar entregas y registrar sesiones de estudio por tarea. El cliente se encuentra en `flutter_app/` y se conecta al proyecto Supabase **Plataformas**.
+Aplicación multiplataforma para organizar tareas académicas y registrar el tiempo de estudio. Está desarrollada con **Flutter y Dart** para Android y Web; Supabase brinda autenticación y persistencia PostgreSQL para que los datos de cada cuenta estén disponibles desde ambas plataformas.
 
 ## Funciones
 
-- Registro e inicio de sesión por correo.
-- Tareas por curso, con fecha, estimación y estado.
-- Registro de sesiones de estudio en horas/minutos y resumen por curso, tarea y semana.
-- Sincronización en tiempo real entre dispositivos con la misma cuenta.
-- Diseño adaptable para Android y web.
-- Row Level Security para que cada usuario acceda a sus propios registros.
+- Registro e inicio de sesión con correo y contraseña.
+- Tareas por curso, con notas, vencimiento, estimación y estado.
+- Registro de sesiones de estudio y resumen de horas por semana.
+- Filtros de tareas pendientes y completadas.
+- Row Level Security (RLS) para limitar los datos al usuario autenticado.
 
-## Ejecutar
+## Estructura
 
-Requisitos: Flutter SDK, Android SDK y un navegador.
+```text
+FINAL_TEO/
+├── flutter_app/             # Aplicación Flutter Android y Web
+│   ├── android/             # Integración Android
+│   ├── web/                 # Entrada e iconos para navegador
+│   ├── lib/
+│   │   ├── config/           # Configuración Supabase
+│   │   ├── data/             # Repositorio de tareas y sesiones
+│   │   ├── models/           # Modelo de tarea
+│   │   ├── screens/          # Acceso, inicio, tareas y resumen
+│   │   ├── theme/            # Tema visual
+│   │   └── main.dart         # Inicio y autenticación
+│   ├── test/
+│   └── pubspec.yaml
+├── supabase/migrations/      # Esquema, RLS e integración Realtime
+├── app/, gradle/             # Esqueleto Android Studio inicial
+└── README.md
+```
+
+## Ejecutar localmente
+
+Requisitos: Flutter SDK, Android SDK (para Android) y Chrome o Edge (para Web).
 
 ```powershell
 cd flutter_app
@@ -21,18 +41,56 @@ flutter pub get
 flutter run
 ```
 
-Flutter toma la URL del proyecto y su clave publicable desde `lib/config/supabase_config.dart`. Esa clave es de cliente; no se incluyen el PAT de administración ni la clave secreta de Supabase en el repositorio.
+Para elegir plataforma explícitamente:
+
+```powershell
+flutter run -d chrome
+flutter run -d <ANDROID_DEVICE_ID>
+```
+
+## Supabase
+
+La URL y la clave **publishable** se pueden establecer en `flutter_app/lib/config/supabase_config.dart` o pasar durante la compilación mediante `--dart-define`:
+
+```powershell
+flutter build web --release --dart-define=SUPABASE_URL=https://<project-ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+```
+
+Aplica las migraciones de `supabase/migrations/` al proyecto. No agregues claves `secret` o `service_role` al cliente Flutter. Las políticas RLS son necesarias para proteger los registros por cuenta.
 
 ## Compilar
 
 ```powershell
 cd flutter_app
-flutter build apk
-flutter build web
+flutter build apk --debug
+flutter build web --release
 ```
 
-## Base de datos
+Los archivos web se generan en `flutter_app/build/web/`.
 
-Las migraciones están en `supabase/migrations/`. La primera crea `tasks` y `task_time_entries`, concede acceso de API solo a `authenticated` y activa políticas RLS por propietario. La segunda habilita eventos Realtime para sincronizar las dos tablas.
+## Desplegar Web en Vercel
 
-El proyecto Android Studio/Kotlin inicial se conserva en la raíz como referencia; la aplicación evaluable está en `flutter_app/`.
+Importa el repositorio `TrustMek7/FINAL_TEO` y configura:
+
+- **Root Directory:** `flutter_app`
+- **Application Preset:** `Other`
+- **Install Command:**
+  ```bash
+  git clone --depth 1 --branch 3.50.1 https://github.com/flutter/flutter.git /tmp/flutter
+  ```
+- **Build Command:**
+  ```bash
+  /tmp/flutter/bin/flutter build web --release --dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+  ```
+- **Output Directory:** `build/web`
+- **Environment Variables:** `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY`, habilitadas para Production y Preview.
+
+La URL de Supabase debe ser la URL base `https://<project-ref>.supabase.co`, sin `/rest/v1/`. Cuando Vercel asigne el dominio, agrégalo como Site URL y Redirect URL permitido en **Supabase → Authentication → URL Configuration**.
+
+## Diseño adaptable
+
+La interfaz es responsive: el acceso cambia entre composición en columnas y apilada; la navegación de escritorio se convierte en barra móvil; las tarjetas se ajustan con `Wrap`, y el contenido usa anchos máximos y scroll. Los puntos de cambio principales están en `flutter_app/lib/screens/auth_screen.dart` y `flutter_app/lib/screens/home_screen.dart`.
+
+## Estado de despliegue
+
+La configuración de Vercel está preparada para Flutter 3.50.1. Confirma un build exitoso en Vercel y la URL pública antes de considerar el despliegue completado.
