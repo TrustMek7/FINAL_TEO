@@ -7,6 +7,7 @@ class TaskItem {
     required this.minutesSpent,
     required this.minutesThisWeek,
     required this.createdAt,
+    this.minutesByDayThisWeek = const [0, 0, 0, 0, 0, 0, 0],
     this.notes,
     this.dueDate,
     this.estimatedMinutes,
@@ -18,6 +19,7 @@ class TaskItem {
   final String status;
   final int minutesSpent;
   final int minutesThisWeek;
+  final List<int> minutesByDayThisWeek;
   final DateTime createdAt;
   final String? notes;
   final DateTime? dueDate;
@@ -44,14 +46,20 @@ class TaskItem {
     ).subtract(Duration(days: monday.weekday - 1));
     var totalMinutes = 0;
     var weekMinutes = 0;
+    final dayMinutes = List<int>.filled(7, 0);
     for (final rawEntry in entries) {
       final entry = rawEntry as Map<String, dynamic>;
       final minutes = entry['minutes'] as int? ?? 0;
       totalMinutes += minutes;
       final loggedAt = DateTime.tryParse(entry['logged_at'] as String? ?? '')
           ?.toLocal();
-      if (loggedAt != null && !loggedAt.isBefore(weekStart)) {
-        weekMinutes += minutes;
+      if (loggedAt != null) {
+        final logDay = DateTime(loggedAt.year, loggedAt.month, loggedAt.day);
+        final dayIndex = logDay.difference(weekStart).inDays;
+        if (dayIndex >= 0 && dayIndex < dayMinutes.length) {
+          weekMinutes += minutes;
+          dayMinutes[dayIndex] += minutes;
+        }
       }
     }
 
@@ -62,6 +70,7 @@ class TaskItem {
       status: map['status'] as String? ?? 'pending',
       minutesSpent: totalMinutes,
       minutesThisWeek: weekMinutes,
+      minutesByDayThisWeek: List.unmodifiable(dayMinutes),
       createdAt: DateTime.parse(map['created_at'] as String),
       notes: map['notes'] as String?,
       dueDate: map['due_date'] == null

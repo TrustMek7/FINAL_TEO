@@ -25,6 +25,7 @@ class _HomeScreenState extends State<HomeScreen> {
   int _page = 0;
   String _filter = 'Todas';
   String _search = '';
+  String? _courseFilter;
 
   static const _filters = ['Todas', 'Pendientes', 'Completadas'];
   static const _courseColors = [
@@ -34,6 +35,14 @@ class _HomeScreenState extends State<HomeScreen> {
     Color(0xFF508D94),
     AppColors.coral,
   ];
+
+  List<String> get _courses =>
+      _tasks
+          .map((task) => task.course.trim())
+          .where((course) => course.isNotEmpty)
+          .toSet()
+          .toList()
+        ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
   @override
   void initState() {
@@ -116,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _addTask() async {
     final draft = await showDialog<_TaskDraft>(
       context: context,
-      builder: (_) => const _TaskFormDialog(),
+      builder: (_) => _TaskFormDialog(courses: _courses),
     );
     if (draft == null) return;
     await _perform(
@@ -192,7 +201,9 @@ class _HomeScreenState extends State<HomeScreen> {
           query.isEmpty ||
           task.title.toLowerCase().contains(query) ||
           task.course.toLowerCase().contains(query);
-      return matchesFilter && matchesSearch;
+      final matchesCourse =
+          _courseFilter == null || task.course == _courseFilter;
+      return matchesFilter && matchesSearch && matchesCourse;
     }).toList();
   }
 
@@ -281,9 +292,14 @@ class _HomeScreenState extends State<HomeScreen> {
                                           tasks: _visibleTasks,
                                           filter: _filter,
                                           filters: _filters,
+                                          courses: _courses,
+                                          selectedCourse: _courseFilter,
                                           search: _search,
                                           onFilter: (value) =>
                                               setState(() => _filter = value),
+                                          onCourseFilter: (value) => setState(
+                                            () => _courseFilter = value,
+                                          ),
                                           onSearch: (value) =>
                                               setState(() => _search = value),
                                           onAdd: _addTask,
@@ -587,9 +603,11 @@ class _PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final userName =
-        Supabase.instance.client.auth.currentUser?.email?.split('@').first ??
-        'estudiante';
+    final user = Supabase.instance.client.auth.currentUser;
+    final metadataName = user?.userMetadata?['full_name'];
+    final userName = metadataName is String && metadataName.trim().isNotEmpty
+        ? metadataName.trim()
+        : user?.email?.split('@').first ?? 'estudiante';
     final titles = ['Hola, $userName 👋', 'Mis tareas', 'Tu progreso'];
     final subtitles = [
       'Un buen plan deja espacio para avanzar.',
@@ -654,11 +672,14 @@ class _DashboardView extends StatelessWidget {
       0,
       (total, task) => total + task.minutesThisWeek,
     );
-    final dueSoon =
-        tasks
-            .where((task) => !task.isCompleted && task.dueDate != null)
-            .toList()
-          ..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
+    final today = DateTime(now.year, now.month, now.day);
+    final lastVisibleDueDay = today.add(const Duration(days: 7));
+    final dueSoon = tasks.where((task) {
+      final due = task.dueDate;
+      if (task.isCompleted || due == null) return false;
+      final dueDay = DateTime(due.year, due.month, due.day);
+      return !dueDay.isAfter(lastVisibleDueDay);
+    }).toList()..sort((a, b) => a.dueDate!.compareTo(b.dueDate!));
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -710,12 +731,14 @@ class _DashboardView extends StatelessWidget {
               tasks: tasks.length,
               onAdd: onAdd,
             ),
+            const SizedBox(height: 18),
+            _WeeklyStudyChart(tasks: tasks),
             const SizedBox(height: 28),
             Row(
               children: [
                 Expanded(
                   child: Text(
-                    'Para tener a la vista',
+                    'Próximos vencimientos',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
@@ -729,10 +752,10 @@ class _DashboardView extends StatelessWidget {
             if (dueSoon.isEmpty)
               _EmptyState(
                 icon: Icons.wb_sunny_outlined,
-                title: 'Todo despejado por ahora',
+                title: 'Sin entregas esta semana',
                 subtitle: tasks.isEmpty
                     ? 'Añade tu primera tarea y organiza tu semana.'
-                    : 'No tienes pendientes con fecha de entrega.',
+                    : 'Las tareas de los próximos 7 días aparecerán aquí.',
                 actionLabel: tasks.isEmpty ? 'Crear primera tarea' : null,
                 onAction: tasks.isEmpty ? onAdd : null,
               )
@@ -1032,8 +1055,11 @@ class _TasksView extends StatelessWidget {
     required this.tasks,
     required this.filter,
     required this.filters,
+    required this.courses,
+    required this.selectedCourse,
     required this.search,
     required this.onFilter,
+    required this.onCourseFilter,
     required this.onSearch,
     required this.onAdd,
     required this.onLogTime,
@@ -1044,8 +1070,11 @@ class _TasksView extends StatelessWidget {
   final List<TaskItem> tasks;
   final String filter;
   final List<String> filters;
+  final List<String> courses;
+  final String? selectedCourse;
   final String search;
   final ValueChanged<String> onFilter;
+  final ValueChanged<String?> onCourseFilter;
   final ValueChanged<String> onSearch;
   final VoidCallback onAdd;
   final ValueChanged<TaskItem> onLogTime;
@@ -1054,6 +1083,8 @@ class _TasksView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasActiveFilter =
+        search.isNotEmpty || filter != 'Todas' || selectedCourse != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1086,18 +1117,48 @@ class _TasksView extends StatelessWidget {
               )
               .toList(),
         ),
+        if (courses.isNotEmpty) ...[
+          const SizedBox(height: 13),
+          Text(
+            'Filtrar por curso',
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 7),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilterChip(
+                label: const Text('Todos los cursos'),
+                selected: selectedCourse == null,
+                onSelected: (_) => onCourseFilter(null),
+                selectedColor: AppColors.mint,
+              ),
+              for (final course in courses)
+                FilterChip(
+                  avatar: CircleAvatar(
+                    radius: 5,
+                    backgroundColor: _courseColor(course),
+                  ),
+                  label: Text(course),
+                  selected: selectedCourse == course,
+                  onSelected: (_) => onCourseFilter(course),
+                  selectedColor: AppColors.mint,
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 16),
         if (tasks.isEmpty)
           _EmptyState(
             icon: Icons.inbox_outlined,
             title: 'No hay tareas en esta vista',
-            subtitle: search.isNotEmpty || filter != 'Todas'
+            subtitle: hasActiveFilter
                 ? 'Prueba otro filtro o una búsqueda distinta.'
                 : 'Crea una tarea para empezar a organizarte.',
-            actionLabel: search.isNotEmpty || filter != 'Todas'
-                ? null
-                : 'Añadir tarea',
-            onAction: search.isNotEmpty || filter != 'Todas' ? null : onAdd,
+            actionLabel: hasActiveFilter ? null : 'Añadir tarea',
+            onAction: hasActiveFilter ? null : onAdd,
           )
         else
           ...tasks.map(
@@ -1132,7 +1193,20 @@ class _TaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final courseColor = _courseColor(task.course);
-    final overdue = task.isOverdueAt(DateTime.now());
+    final now = DateTime.now();
+    final overdue = task.isOverdueAt(now);
+    final daysToDue = task.dueDate == null
+        ? null
+        : DateTime(
+            task.dueDate!.year,
+            task.dueDate!.month,
+            task.dueDate!.day,
+          ).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final dueColor = overdue
+        ? AppColors.coral
+        : daysToDue != null && daysToDue <= 2
+        ? AppColors.orange
+        : AppColors.muted;
     final progress = task.estimatedMinutes == null || task.estimatedMinutes == 0
         ? null
         : (task.minutesSpent / task.estimatedMinutes!)
@@ -1222,10 +1296,8 @@ class _TaskCard extends StatelessWidget {
                 _Pill(label: task.course, color: courseColor),
                 if (task.dueDate != null)
                   _Pill(
-                    label: overdue
-                        ? 'Vencida · ${DateFormat('d MMM', 'es').format(task.dueDate!)}'
-                        : 'Entrega · ${DateFormat('d MMM', 'es').format(task.dueDate!)}',
-                    color: overdue ? AppColors.coral : AppColors.muted,
+                    label: _dueDateLabel(task, now),
+                    color: dueColor,
                     icon: overdue
                         ? Icons.warning_amber_rounded
                         : Icons.calendar_today_rounded,
@@ -1644,6 +1716,156 @@ class _CourseHoursCard extends StatelessWidget {
   }
 }
 
+class _WeeklyStudyChart extends StatelessWidget {
+  const _WeeklyStudyChart({required this.tasks});
+
+  final List<TaskItem> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    final minutesByDay = List<int>.filled(7, 0);
+    for (final task in tasks) {
+      for (var day = 0; day < minutesByDay.length; day++) {
+        minutesByDay[day] += task.minutesByDayThisWeek[day];
+      }
+    }
+    final maxMinutes = math
+        .max(
+          1,
+          minutesByDay.reduce((left, right) => left > right ? left : right),
+        )
+        .toDouble();
+    final totalMinutes = minutesByDay.fold<int>(0, (sum, value) => sum + value);
+    final todayIndex = DateTime.now().weekday - 1;
+    const days = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    const dayNames = [
+      'lunes',
+      'martes',
+      'miércoles',
+      'jueves',
+      'viernes',
+      'sábado',
+      'domingo',
+    ];
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 17, 18, 15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(21),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tu semana',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.ink,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      'Horas registradas por día',
+                      style: TextStyle(color: AppColors.muted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                _formatHours(totalMinutes),
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 17),
+          SizedBox(
+            height: 130,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var day = 0; day < days.length; day++)
+                  Expanded(
+                    child: Tooltip(
+                      message:
+                          '${dayNames[day]}: ${_formatDuration(minutesByDay[day])}',
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          SizedBox(
+                            height: 17,
+                            child: FittedBox(
+                              child: Text(
+                                minutesByDay[day] == 0
+                                    ? ' '
+                                    : minutesByDay[day] >= 60
+                                    ? '${minutesByDay[day] ~/ 60}h'
+                                    : '${minutesByDay[day]}m',
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 9,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          SizedBox(
+                            height: 82,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: Container(
+                                width: 20,
+                                height: minutesByDay[day] == 0
+                                    ? 4
+                                    : 82 * minutesByDay[day] / maxMinutes,
+                                decoration: BoxDecoration(
+                                  color: day == todayIndex
+                                      ? AppColors.green
+                                      : AppColors.green.withValues(alpha: .34),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            days[day],
+                            style: TextStyle(
+                              color: day == todayIndex
+                                  ? AppColors.ink
+                                  : AppColors.muted,
+                              fontSize: 10,
+                              fontWeight: day == todayIndex
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CourseBar extends StatelessWidget {
   const _CourseBar({
     required this.name,
@@ -1796,10 +2018,79 @@ class _ErrorBanner extends StatelessWidget {
 
 class _LoadingState extends StatelessWidget {
   const _LoadingState();
+
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(top: 100),
-    child: Center(child: CircularProgressIndicator(color: AppColors.green)),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final cardWidth = width < 570 ? (width - 14) / 2 : (width - 28) / 3;
+      return Column(
+        children: [
+          Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: [
+              for (var i = 0; i < 3; i++)
+                _SkeletonBlock(width: cardWidth, height: 122),
+            ],
+          ),
+          const SizedBox(height: 20),
+          const _SkeletonBlock(width: double.infinity, height: 176),
+          const SizedBox(height: 18),
+          const _SkeletonBlock(width: double.infinity, height: 190),
+          const SizedBox(height: 22),
+          for (var i = 0; i < 2; i++) ...[
+            const _SkeletonBlock(width: double.infinity, height: 90),
+            const SizedBox(height: 12),
+          ],
+        ],
+      );
+    },
+  );
+}
+
+class _SkeletonBlock extends StatelessWidget {
+  const _SkeletonBlock({required this.width, required this.height});
+
+  final double width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: width,
+    height: height,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(21),
+      border: Border.all(color: AppColors.line),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: AppColors.paper,
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          FractionallySizedBox(
+            widthFactor: .72,
+            child: Container(
+              height: 12,
+              decoration: BoxDecoration(
+                color: AppColors.paper,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -1819,17 +2110,23 @@ class _TaskDraft {
 }
 
 class _TaskFormDialog extends StatefulWidget {
-  const _TaskFormDialog();
+  const _TaskFormDialog({required this.courses});
+
+  final List<String> courses;
+
   @override
   State<_TaskFormDialog> createState() => _TaskFormDialogState();
 }
 
 class _TaskFormDialogState extends State<_TaskFormDialog> {
+  static const _createCourseOption = '__create_course__';
   final _formKey = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _course = TextEditingController();
   final _notes = TextEditingController();
   final _estimate = TextEditingController();
+  String? _selectedCourse;
+  bool _creatingCourse = false;
   DateTime? _dueDate;
 
   @override
@@ -1863,7 +2160,9 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
       context,
       _TaskDraft(
         title: _title.text.trim(),
-        course: _course.text.trim(),
+        course: widget.courses.isEmpty || _creatingCourse
+            ? _course.text.trim()
+            : _selectedCourse!.trim(),
         notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
         dueDate: _dueDate,
         estimatedMinutes: estimate,
@@ -1898,16 +2197,71 @@ class _TaskFormDialogState extends State<_TaskFormDialog> {
                     : null,
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _course,
-                maxLength: 80,
-                decoration: const InputDecoration(
-                  labelText: 'Curso o materia',
-                  prefixIcon: Icon(Icons.menu_book_rounded),
+              if (widget.courses.isEmpty || _creatingCourse)
+                Column(
+                  children: [
+                    TextFormField(
+                      controller: _course,
+                      maxLength: 80,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Curso o materia',
+                        prefixIcon: Icon(Icons.menu_book_rounded),
+                      ),
+                      validator: (value) => (value?.trim().isEmpty ?? true)
+                          ? 'Indica el curso.'
+                          : null,
+                    ),
+                    if (widget.courses.isNotEmpty)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () => setState(() {
+                            _creatingCourse = false;
+                            _course.clear();
+                          }),
+                          icon: const Icon(Icons.list_alt_rounded, size: 18),
+                          label: const Text('Elegir un curso guardado'),
+                        ),
+                      ),
+                  ],
+                )
+              else
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedCourse,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Curso o materia',
+                    prefixIcon: Icon(Icons.menu_book_rounded),
+                  ),
+                  items: [
+                    for (final course in widget.courses)
+                      DropdownMenuItem(value: course, child: Text(course)),
+                    const DropdownMenuItem(
+                      value: _createCourseOption,
+                      child: Row(
+                        children: [
+                          Icon(Icons.add_rounded),
+                          SizedBox(width: 8),
+                          Text('Agregar un curso'),
+                        ],
+                      ),
+                    ),
+                  ],
+                  validator: (value) => value == null
+                      ? 'Selecciona un curso o agrega uno nuevo.'
+                      : null,
+                  onChanged: (value) {
+                    if (value == _createCourseOption) {
+                      setState(() {
+                        _creatingCourse = true;
+                        _selectedCourse = null;
+                      });
+                    } else {
+                      setState(() => _selectedCourse = value);
+                    }
+                  },
                 ),
-                validator: (value) =>
-                    (value?.trim().isEmpty ?? true) ? 'Indica el curso.' : null,
-              ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _notes,
@@ -2081,6 +2435,20 @@ class _TimeLogDialogState extends State<_TimeLogDialog> {
       ],
     );
   }
+}
+
+String _dueDateLabel(TaskItem task, DateTime now) {
+  final due = task.dueDate!;
+  final dueDay = DateTime(due.year, due.month, due.day);
+  final today = DateTime(now.year, now.month, now.day);
+  final daysUntil = dueDay.difference(today).inDays;
+  final date = DateFormat('d MMM', 'es').format(due);
+  if (task.isCompleted) return 'Entrega · $date';
+  if (daysUntil < 0) return 'Vencida · $date';
+  if (daysUntil == 0) return 'Vence hoy · $date';
+  if (daysUntil == 1) return 'Vence mañana · $date';
+  if (daysUntil <= 7) return 'Vence en $daysUntil días · $date';
+  return 'Entrega · $date';
 }
 
 String _formatHours(int minutes) {

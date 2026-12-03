@@ -15,6 +15,7 @@ class _AuthScreenState extends State<AuthScreen> {
   static const _mobileAuthRedirect =
       'com.trustmek7.horas_y_tareas://login-callback';
   final _formKey = GlobalKey<FormState>();
+  final _fullName = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _registering = false;
@@ -25,6 +26,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   void dispose() {
+    _fullName.dispose();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -44,6 +46,7 @@ class _AuthScreenState extends State<AuthScreen> {
           email: _email.text.trim(),
           password: _password.text,
           emailRedirectTo: kIsWeb ? Uri.base.origin : _mobileAuthRedirect,
+          data: {'full_name': _fullName.text.trim()},
         );
         if (!mounted) return;
         setState(
@@ -80,7 +83,11 @@ class _AuthScreenState extends State<AuthScreen> {
             0.0,
             double.infinity,
           );
-          final maxContentWidth = constraints.maxWidth >= 1440 ? 1180.0 : 980.0;
+          final maxContentWidth = wide
+              ? constraints.maxWidth >= 1440
+                    ? 1120.0
+                    : 920.0
+              : 560.0;
           final contentWidth = availableWidth
               .clamp(0.0, maxContentWidth)
               .toDouble();
@@ -88,7 +95,7 @@ class _AuthScreenState extends State<AuthScreen> {
             padding: EdgeInsets.all(padding),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxWidth: 1060,
+                maxWidth: maxContentWidth,
                 minHeight: (constraints.maxHeight - padding * 2).clamp(
                   0,
                   double.infinity,
@@ -146,6 +153,25 @@ class _AuthScreenState extends State<AuthScreen> {
               key: _formKey,
               child: Column(
                 children: [
+                  if (_registering) ...[
+                    TextFormField(
+                      controller: _fullName,
+                      keyboardType: TextInputType.name,
+                      textCapitalization: TextCapitalization.words,
+                      autofillHints: const [AutofillHints.name],
+                      decoration: const InputDecoration(
+                        labelText: 'Nombres y apellidos',
+                        prefixIcon: Icon(Icons.person_outline_rounded),
+                      ),
+                      validator: (value) {
+                        if (_registering && (value?.trim().isEmpty ?? true)) {
+                          return 'Escribe tu nombre.';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                  ],
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
@@ -263,7 +289,7 @@ class _WelcomePanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: BoxConstraints(minHeight: compact ? 205 : 460),
+      constraints: BoxConstraints(minHeight: compact ? 205 : 420),
       width: double.infinity,
       decoration: BoxDecoration(
         color: AppColors.ink,

@@ -5,8 +5,11 @@ Aplicación multiplataforma para organizar tareas académicas y registrar el tie
 ## Funciones
 
 - Registro e inicio de sesión con correo y contraseña.
+- Perfil con nombres y apellidos guardados al crear la cuenta.
 - Tareas por curso, con notas, vencimiento, estimación y estado.
+- Selección de cursos existentes y filtro de tareas por curso.
 - Registro de sesiones de estudio y resumen de horas por semana.
+- Gráfico semanal de horas y vencimientos destacados.
 - Filtros de tareas pendientes y completadas.
 - Row Level Security (RLS) para limitar los datos al usuario autenticado.
 
@@ -26,7 +29,7 @@ FINAL_TEO/
 │   │   └── main.dart         # Inicio y autenticación
 │   ├── test/
 │   └── pubspec.yaml
-├── supabase/migrations/      # Esquema, RLS e integración Realtime
+├── supabase/migrations/      # Esquema, perfiles, RLS e integración Realtime
 ├── app/, gradle/             # Esqueleto Android Studio inicial
 └── README.md
 ```
@@ -56,7 +59,7 @@ La URL y la clave **publishable** se pueden establecer en `flutter_app/lib/confi
 flutter build web --release --dart-define=SUPABASE_URL=https://<project-ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable-key>
 ```
 
-Aplica las migraciones de `supabase/migrations/` al proyecto. No agregues claves `secret` o `service_role` al cliente Flutter. Las políticas RLS son necesarias para proteger los registros por cuenta.
+Aplica las migraciones de `supabase/migrations/` al proyecto. La migración de perfiles crea `public.profiles.full_name` y un trigger que guarda los nombres recibidos al registrarse. No agregues claves `secret` o `service_role` al cliente Flutter. Las políticas RLS son necesarias para proteger los registros por cuenta.
 
 ## Compilar
 
@@ -89,7 +92,7 @@ La URL de Supabase debe ser la URL base `https://<project-ref>.supabase.co`, sin
 
 ## Diseño adaptable
 
-La interfaz es responsive: el acceso cambia entre composición en columnas y apilada; su ancho máximo se ajusta para laptop y monitores grandes; la navegación de escritorio se convierte en barra móvil; las tarjetas se ajustan con `Wrap`, y el contenido usa anchos máximos y scroll. Los puntos de cambio principales están en `flutter_app/lib/screens/auth_screen.dart` y `flutter_app/lib/screens/home_screen.dart`.
+La interfaz es responsive: el acceso cambia entre composición en columnas y apilada, centrado con ancho máximo de 920 px en laptop y 1120 px en monitores grandes; la navegación de escritorio se convierte en barra móvil; las tarjetas se ajustan con `Wrap`, y el contenido usa scroll. Los puntos de cambio están en `flutter_app/lib/screens/auth_screen.dart` y `flutter_app/lib/screens/home_screen.dart`.
 
 ## Estado de despliegue
 
