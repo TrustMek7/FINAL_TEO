@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -11,6 +12,8 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
+  static const _mobileAuthRedirect =
+      'com.trustmek7.horas_y_tareas://login-callback';
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -37,7 +40,11 @@ class _AuthScreenState extends State<AuthScreen> {
     try {
       final auth = Supabase.instance.client.auth;
       if (_registering) {
-        await auth.signUp(email: _email.text.trim(), password: _password.text);
+        await auth.signUp(
+          email: _email.text.trim(),
+          password: _password.text,
+          emailRedirectTo: kIsWeb ? Uri.base.origin : _mobileAuthRedirect,
+        );
         if (!mounted) return;
         setState(
           () => _message = 'Cuenta creada. Si el correo de confirmación está activado, revisa tu bandeja para verificarla.',
@@ -62,17 +69,53 @@ class _AuthScreenState extends State<AuthScreen> {
     }
   }
 
+  Future<void> _resendConfirmation() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await Supabase.instance.client.auth.resend(
+        type: OtpType.signup,
+        email: _email.text.trim(),
+        emailRedirectTo: kIsWeb ? Uri.base.origin : _mobileAuthRedirect,
+      );
+      if (mounted) {
+        setState(
+          () => _message = 'Listo. Revisa tu correo; enviamos un enlace nuevo.',
+        );
+      }
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'No pudimos reenviar el correo. Inténtalo de nuevo.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
           final wide = constraints.maxWidth >= 820;
-          return Center(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(wide ? 28 : 18),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1060),
+          final padding = wide ? 28.0 : 14.0;
+          return SingleChildScrollView(
+            padding: EdgeInsets.all(padding),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 1060,
+                minHeight: (constraints.maxHeight - padding * 2).clamp(
+                  0,
+                  double.infinity,
+                ),
+              ),
+              child: Center(
                 child: wide
                     ? Row(
                         children: [
@@ -84,7 +127,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     : Column(
                         children: [
                           const _WelcomePanel(compact: true),
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 14),
                           _buildFormPanel(),
                         ],
                       ),
@@ -99,7 +142,9 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget _buildFormPanel() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(28),
+        padding: EdgeInsets.all(
+          MediaQuery.sizeOf(context).width < 600 ? 19 : 28,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -114,7 +159,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   : 'Inicia sesión para continuar con tus tareas.',
               style: const TextStyle(color: AppColors.muted, height: 1.5),
             ),
-            const SizedBox(height: 26),
+            const SizedBox(height: 20),
             Form(
               key: _formKey,
               child: Column(
@@ -170,6 +215,13 @@ class _AuthScreenState extends State<AuthScreen> {
                   if (_message != null) ...[
                     const SizedBox(height: 14),
                     _MessageBox(text: _message!, isError: false),
+                    if (_registering) ...[
+                      TextButton.icon(
+                        onPressed: _busy ? null : _resendConfirmation,
+                        icon: const Icon(Icons.mark_email_unread_outlined),
+                        label: const Text('Reenviar correo de confirmación'),
+                      ),
+                    ],
                   ],
                   const SizedBox(height: 20),
                   SizedBox(
