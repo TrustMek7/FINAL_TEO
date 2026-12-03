@@ -206,11 +206,14 @@ class _AuthScreenState extends State<AuthScreen> {
               child: TextButton(
                 onPressed: _busy
                     ? null
-                    : () => setState(() {
-                        _registering = !_registering;
-                        _error = null;
-                        _message = null;
-                      }),
+                    : () {
+                        _formKey.currentState?.reset();
+                        setState(() {
+                          _registering = !_registering;
+                          _error = null;
+                          _message = null;
+                        });
+                      },
                 child: Text(
                   _registering
                       ? 'Ya tengo cuenta · Iniciar sesión'
