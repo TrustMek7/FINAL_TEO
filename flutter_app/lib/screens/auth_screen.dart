@@ -47,7 +47,7 @@ class _AuthScreenState extends State<AuthScreen> {
         );
         if (!mounted) return;
         setState(
-          () => _message = 'Cuenta creada. Si el correo de confirmación está activado, revisa tu bandeja para verificarla.',
+          () => _message = 'Cuenta lista. Tu espacio ya puede sincronizarse.',
         );
       } else {
         await auth.signInWithPassword(
@@ -62,35 +62,6 @@ class _AuthScreenState extends State<AuthScreen> {
         setState(
           () => _error =
               'No pudimos conectar. Revisa tu internet e inténtalo de nuevo.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _resendConfirmation() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await Supabase.instance.client.auth.resend(
-        type: OtpType.signup,
-        email: _email.text.trim(),
-        emailRedirectTo: kIsWeb ? Uri.base.origin : _mobileAuthRedirect,
-      );
-      if (mounted) {
-        setState(
-          () => _message = 'Listo. Revisa tu correo; enviamos un enlace nuevo.',
-        );
-      }
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () => _error = 'No pudimos reenviar el correo. Inténtalo de nuevo.',
         );
       }
     } finally {
@@ -166,7 +137,6 @@ class _AuthScreenState extends State<AuthScreen> {
                 children: [
                   TextFormField(
                     controller: _email,
-                    onChanged: (_) => setState(() {}),
                     keyboardType: TextInputType.emailAddress,
                     autofillHints: const [AutofillHints.email],
                     decoration: const InputDecoration(
@@ -247,16 +217,6 @@ class _AuthScreenState extends State<AuthScreen> {
                 ],
               ),
             ),
-            if (_registering)
-              Center(
-                child: TextButton.icon(
-                  onPressed: _busy || !_email.text.contains('@')
-                      ? null
-                      : _resendConfirmation,
-                  icon: const Icon(Icons.mark_email_unread_outlined),
-                  label: const Text('Reenviar correo de confirmación'),
-                ),
-              ),
             const SizedBox(height: 14),
             Center(
               child: TextButton(
